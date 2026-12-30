@@ -386,4 +386,17 @@ body: |
   assert.ok(spaced.includes('summary: "  keep   me  "'));
 }
 
+
+// An edit sent without saying which version it was made against is the same
+// problem as one made against the wrong version.
+reset();
+{
+  const response = await call("/api/save", {
+    method: "POST", headers: as(TOKEN, { "Content-Type": "application/json" }),
+    body: JSON.stringify({ path: PATH, sha: null, changed: ["body"], record: RECORD }),
+  });
+  assert.equal(response.status, 409);
+  assert.ok(!calls.some((c) => c.method === "PUT"));
+}
+
 console.log("all gateway tests passed");

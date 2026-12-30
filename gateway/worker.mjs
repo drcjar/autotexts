@@ -296,7 +296,9 @@ async function save(payload, session, env) {
     const live = await github(env, `/repos/${env.GITHUB_REPO}/contents/${fromPath}`);
     if (live.ok) {
       const file = await live.json();
-      if (sha && file.sha !== sha) {
+      // No version to compare against is the same problem as the wrong one:
+      // the edit was not made on top of what is there now.
+      if (file.sha !== sha) {
         return json({ error: "Somebody else changed this block while you were editing it. " +
           "Reload the page and make your change again." }, 409);
       }
