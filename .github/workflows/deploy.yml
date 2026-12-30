@@ -32,10 +32,15 @@ jobs:
       - name: Validate data
         run: python3 validate.py
 
-      # The sign-in gateway is what stops the editor writing to main; check it
-      # still refuses what it should.
-      - name: Test editor gateway
+      # The gateway is the only thing standing between the open internet and
+      # data/autotexts/: check it still refuses what it should.
+      - name: Test the editor gateway
         run: node gateway/test.mjs
+
+      # And that a block saved through the editor comes back saying the same
+      # thing, with only the edited field rewritten.
+      - name: Check what the editor would write
+        run: python3 tools/check_editor_yaml.py
 
       - name: Build site
         run: python3 build.py

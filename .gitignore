@@ -9,3 +9,6 @@ __pycache__/
 # stays out of a repository that may go public. The credit lines in the blocks
 # and in the README carry what matters from it.
 Angshu templates.docx
+
+# wrangler keeps a local cache (account id, build state) beside the Worker
+gateway/.wrangler/

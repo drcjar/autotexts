@@ -1,5 +1,6 @@
-# Cloudflare Worker that lets editors sign in to /admin/ with Google.
-# See gateway/README.md. Deploy with:  npx wrangler deploy  (from this directory)
+# The Cloudflare Worker behind the editor at /edit/: it signs editors in with
+# Google and writes their changes to the repository. See gateway/README.md.
+# Deploy with:  npx wrangler deploy  (from this directory)
 
 name = "autotexts-editor"
 main = "worker.mjs"
@@ -8,14 +9,17 @@ compatibility_date = "2026-09-01"
 [vars]
 GITHUB_REPO = "drcjar/autotexts"
 BASE_BRANCH = "main"
-# Where the editor page is served from. The sign-in popup hands its token only
-# to these origins, and the API answers cross-origin requests only from them.
+# Where the editor is served from. The sign-in window hands its token only to
+# these origins, the API answers only these origins, and the first of them is
+# where the gateway reads the site's topics and trial list from.
 SITE_ORIGINS = "https://autotexts.respiratorytrials.org,http://localhost:8000"
-# The editor may only create, change or delete files under these folders.
-EDITABLE_PATHS = "data/autotexts/"
+# Commits say which editor made them by name. The address is deliberately not
+# the editor's own: these commits are public, and a colleague correcting a
+# clinic template has not agreed to publish their email address.
+COMMIT_EMAIL = "editor@autotexts.respiratorytrials.org"
 
 # Set with `npx wrangler secret put NAME`, never committed:
-#   GOOGLE_CLIENT_ID        OAuth client from Google Cloud console
+#   GOOGLE_CLIENT_ID        OAuth client from the Google Cloud console
 #   GOOGLE_CLIENT_SECRET
 #   GITHUB_APP_ID           numeric App ID
 #   GITHUB_APP_PRIVATE_KEY  the App's private key, converted to PKCS#8

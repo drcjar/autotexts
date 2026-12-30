@@ -21,15 +21,12 @@ trials_site: https://respiratorytrials.org
 # The block the front page opens with. It should be the one most people came for.
 hero: new-respiratory-outpatient
 
-# The browser editor at /admin/. Its form is generated from the topics and kinds
-# below, so the two cannot drift. With `gateway` set, editors sign in with a
-# Google account and every save opens a pull request, so the validator runs and
-# someone reads the diff before anything is merged. Without it, the editor asks
-# for a GitHub token and commits straight to `branch`. See gateway/README.md.
+# The browser editor at /edit/. Its form is built from the topics and kinds
+# below, so the two cannot drift. `gateway` is the Cloudflare Worker that signs
+# editors in with Google and writes their changes; without it the editor still
+# loads but says that editing is not switched on. See gateway/README.md.
 editor:
-  repo: drcjar/autotexts
-  branch: main
-  # gateway: https://autotexts-editor.<your-subdomain>.workers.dev
+  gateway: ""
 
 # The placeholder convention is square brackets, because Dragon's "Manage
 # auto-texts" treats them as fields you jump between with F1 and F2; keeping

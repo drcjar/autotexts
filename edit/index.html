@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edit — Respiratory Autotexts</title>
+
+<!-- The site's own stylesheet first, so the editor is in the same typeface,
+     the same pine, and the same highlighter yellow as the pages it writes. -->
+<link rel="stylesheet" href="/static/styles/main.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+</head>
+<body class="ed">
+
+<header class="ed-bar">
+  <a class="ed-brand" href="/">Respiratory Autotexts</a>
+  <span class="ed-tag">Editor</span>
+  <div class="ed-session" id="session" hidden>
+    <button type="button" class="ed-link" id="changes-open">Recent changes</button>
+    <span class="ed-who" id="who"></span>
+    <button type="button" class="ed-link" id="signout">Sign out</button>
+  </div>
+</header>
+
+<!-- Signed out ------------------------------------------------------------ -->
+<section class="ed-gate" id="gate" hidden>
+  <h1>Edit the autotexts</h1>
+  <p>
+    Sign in with the Google account whose address is on the editor list. Your
+    change goes onto the site itself, usually within a minute of saving.
+  </p>
+  <p class="ed-gate-actions">
+    <button type="button" class="ed-primary" id="signin">Sign in with Google</button>
+  </p>
+  <p class="ed-note" id="gate-note" hidden></p>
+  <p class="ed-small">
+    Not on the list? Ask Carl to add your address. If you would rather not sign
+    in at all, every block can still be corrected by emailing the correction.
+  </p>
+</section>
+
+<!-- Signed in ------------------------------------------------------------- -->
+<div class="ed-workspace" id="workspace" hidden>
+
+  <aside class="ed-side">
+    <div class="ed-side-top">
+      <input type="search" id="search" placeholder="Search blocks" autocomplete="off"
+             aria-label="Search blocks">
+      <button type="button" class="ed-new" id="new-block">New block</button>
+    </div>
+    <nav class="ed-index" id="index" aria-label="Blocks"></nav>
+  </aside>
+
+  <main class="ed-main" id="editor" hidden>
+    <form id="form" autocomplete="off">
+
+      <div class="ed-head">
+        <h1 id="editing-title">New block</h1>
+        <a class="ed-small" id="view-live" href="#" target="_blank" rel="noopener" hidden>View on the site ↗</a>
+      </div>
+
+      <div class="ed-field">
+        <label for="f-title">Title</label>
+        <input type="text" id="f-title" name="title" required>
+        <p class="ed-hint">What a colleague would search for. It also becomes the web address.</p>
+      </div>
+
+      <div class="ed-row">
+        <div class="ed-field">
+          <label for="f-topic">Topic</label>
+          <select id="f-topic" name="topic" required></select>
+        </div>
+        <div class="ed-field">
+          <label for="f-kind">What it is for</label>
+          <select id="f-kind" name="kind" required></select>
+        </div>
+      </div>
+
+      <div class="ed-field">
+        <label for="f-summary">One-line summary</label>
+        <textarea id="f-summary" name="summary" rows="2" required></textarea>
+        <p class="ed-hint">Shown on cards and in search results. One sentence.</p>
+      </div>
+
+      <div class="ed-field">
+        <label for="f-body">The paste block</label>
+        <p class="ed-hint">
+          Plain text only — this is exactly what lands on the clipboard. Square
+          brackets are the fields you jump between in Dragon: <code>[]</code> on
+          its own, or <code>[a short hint]</code> where the line does not make it
+          obvious. No bold, no markdown bullets. Curly quotes pasted from Word
+          are straightened automatically.
+        </p>
+        <textarea id="f-body" name="body" rows="18" spellcheck="true" required></textarea>
+        <div class="ed-preview">
+          <div class="ed-preview-head">
+            <span>As it will be pasted</span>
+            <span id="field-count" class="ed-small"></span>
+          </div>
+          <pre class="paste" id="preview"></pre>
+        </div>
+      </div>
+
+      <div class="ed-field">
+        <label for="f-notes">How to use it</label>
+        <textarea id="f-notes" name="notes" rows="4"></textarea>
+        <p class="ed-hint">
+          Editorial, never copied with the text: why the block says what it says,
+          and the mistake it exists to prevent. <code>**bold**</code> and
+          <code>[[TRIAL]]</code> links work here.
+        </p>
+      </div>
+
+      <fieldset class="ed-field ed-group">
+        <legend>Evidence</legend>
+        <p class="ed-hint">The guideline or paper behind the block. Never copied with the text.</p>
+        <div id="evidence"></div>
+        <button type="button" class="ed-add" data-add="evidence">Add a source</button>
+      </fieldset>
+
+      <div class="ed-row">
+        <div class="ed-field">
+          <label for="f-trials">Trials</label>
+          <input type="text" id="f-trials" name="trials" list="trial-list">
+          <datalist id="trial-list"></datalist>
+          <p class="ed-hint">Acronyms, comma separated. They must exist on respiratorytrials.org.</p>
+        </div>
+        <div class="ed-field">
+          <label for="f-see-also">Use with</label>
+          <input type="text" id="f-see-also" name="see_also" list="slug-list">
+          <datalist id="slug-list"></datalist>
+          <p class="ed-hint">Other blocks, comma separated, by their short name.</p>
+        </div>
+      </div>
+
+      <fieldset class="ed-field ed-group">
+        <legend>Variants</legend>
+        <p class="ed-hint">A shorter or alternative form of the same block, copied by its own button.</p>
+        <div id="variants"></div>
+        <button type="button" class="ed-add" data-add="variants">Add a variant</button>
+      </fieldset>
+
+      <div class="ed-row">
+        <div class="ed-field">
+          <label for="f-credit">Credit</label>
+          <input type="text" id="f-credit" name="credit">
+          <p class="ed-hint">Whose block this started as, where that is worth recording.</p>
+        </div>
+        <div class="ed-field">
+          <label for="f-updated">Checked against current guidance on</label>
+          <div class="ed-date">
+            <input type="date" id="f-updated" name="updated">
+            <button type="button" class="ed-link" id="checked-today">I have just checked it</button>
+          </div>
+          <p class="ed-hint">The site flags a block that has not been checked for 18 months.</p>
+        </div>
+      </div>
+
+      <div class="ed-history" id="history-wrap" hidden>
+        <button type="button" class="ed-link" id="history-open">Earlier versions of this block</button>
+        <div id="history" hidden></div>
+      </div>
+    </form>
+  </main>
+
+  <div class="ed-empty" id="empty">
+    <p>Choose a block on the left to edit it, or start a new one.</p>
+  </div>
+</div>
+
+<!-- Save bar -------------------------------------------------------------- -->
+<div class="ed-save" id="savebar" hidden>
+  <div class="ed-problems" id="problems" hidden></div>
+  <div class="ed-save-row">
+    <span class="ed-status" id="status"></span>
+    <button type="button" class="ed-primary" id="save">Save</button>
+  </div>
+</div>
+
+<!-- Recent changes -------------------------------------------------------- -->
+<div class="ed-panel" id="changes" hidden>
+  <div class="ed-panel-inner">
+    <div class="ed-panel-head">
+      <h2>Recent changes</h2>
+      <button type="button" class="ed-link" id="changes-close">Close</button>
+    </div>
+    <div id="changes-body"></div>
+  </div>
+</div>
+
+<script src="editor.js" type="module"></script>
+</body>
+</html>

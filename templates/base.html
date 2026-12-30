@@ -74,7 +74,8 @@
   </p>
   <p class="footer__meta">
     <a href="/autotexts.txt">Every block as plain text</a> ·
-    Built {{ built.strftime('%d %B %Y') }}
+{% if site.editor and site.editor.gateway %}    <a href="/edit/">Correct a block</a> ·
+{% endif %}    Built {{ built.strftime('%d %B %Y') }}
   </p>
 </footer>
 

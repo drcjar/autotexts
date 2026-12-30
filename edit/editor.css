@@ -1,0 +1,341 @@
+/* The editor.
+ *
+ * It borrows the site's stylesheet, so the paste block being edited is set in
+ * the same mono face, at the same size, with fields in the same highlighter
+ * yellow as the page it will become. The point is that there is no translation
+ * step in the editor's head between what they type and what a colleague pastes.
+ *
+ * Everything here is prefixed ed- so it cannot collide with the site's own.
+ */
+
+body.ed {
+  margin: 0;
+  padding-bottom: 7rem;      /* room for the save bar */
+}
+
+/* --- bar ---------------------------------------------------------------- */
+
+.ed-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--card);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.ed-brand {
+  font-weight: 600;
+  color: var(--pine);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.ed-tag {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.ed-session {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.ed-who { color: var(--muted); }
+
+.ed-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--pine);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ed-small { font-size: 0.85rem; color: var(--muted); }
+
+/* --- signed out --------------------------------------------------------- */
+
+.ed-gate {
+  max-width: 32rem;
+  margin: 12vh auto;
+  padding: 0 1.5rem;
+}
+
+.ed-gate h1 { font-size: 1.5rem; letter-spacing: -0.02em; margin: 0 0 0.75rem; }
+.ed-gate p { color: var(--ink); }
+.ed-gate-actions { margin: 1.75rem 0; }
+
+.ed-primary {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.6rem 1.25rem;
+  color: #fff;
+  background: var(--pine);
+  border: 1px solid var(--pine);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.ed-primary:hover { background: var(--pine-deep); }
+.ed-primary:disabled { opacity: 0.5; cursor: default; }
+
+.ed-note {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--field-edge);
+  background: var(--card);
+  color: var(--ink);
+}
+
+/* --- layout ------------------------------------------------------------- */
+
+.ed-workspace {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  align-items: start;
+}
+
+.ed-side {
+  position: sticky;
+  top: 4.5rem;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+
+.ed-side-top { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+
+.ed-side input[type="search"],
+.ed-field input,
+.ed-field select,
+.ed-field textarea,
+.ed-sub input,
+.ed-sub textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.ed-field textarea, .ed-sub textarea { resize: vertical; line-height: 1.5; }
+
+.ed-field input:focus, .ed-field select:focus, .ed-field textarea:focus,
+.ed-sub input:focus, .ed-sub textarea:focus, .ed-side input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.is-wrong { border-color: #b4452f !important; }
+
+.ed-new {
+  font: inherit;
+  padding: 0.45rem;
+  color: var(--pine);
+  background: var(--card);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.ed-new:hover { border-color: var(--pine); }
+
+.ed-index h2 {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin: 1.25rem 0 0.35rem;
+}
+
+.ed-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 0.3rem 0.45rem;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  cursor: pointer;
+}
+.ed-item:hover { background: var(--card); }
+.ed-item.is-on { border-left-color: var(--pine); background: var(--card); font-weight: 500; }
+
+.ed-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.4rem;
+  border-radius: 50%;
+  background: var(--field-edge);
+  vertical-align: middle;
+}
+
+.ed-empty { padding: 4rem 1rem; color: var(--muted); }
+
+/* --- the form ----------------------------------------------------------- */
+
+.ed-main { max-width: 46rem; }
+
+.ed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.ed-head h1 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 0; }
+
+.ed-field { margin-bottom: 1.5rem; }
+
+.ed-field > label, .ed-group legend {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+
+.ed-hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.3rem 0 0.5rem;
+}
+.ed-hint code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  background: var(--card);
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
+  padding: 0 0.25em;
+}
+
+.ed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+
+.ed-group { border: 1px solid var(--rule-soft); border-radius: var(--radius); padding: 1rem; }
+
+#f-body, .ed-mono {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.ed-sub {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.ed-sub:last-of-type { border-bottom: 0; }
+.ed-sub label { font-size: 0.8rem; color: var(--muted); display: block; }
+.ed-sub .ed-remove { justify-self: start; font-size: 0.85rem; }
+
+.ed-add {
+  font: inherit;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.7rem;
+  color: var(--pine);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.ed-date { display: flex; align-items: center; gap: 0.75rem; }
+.ed-date input { width: auto; }
+
+/* The preview is the promise: this is the text, and these are the fields. */
+.ed-preview { margin-top: 0.75rem; }
+.ed-preview-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.ed-preview .paste { margin: 0; max-height: 22rem; overflow: auto; }
+
+.ed-history { margin: 2rem 0; }
+.ed-version { font-size: 0.9rem; margin: 0.35rem 0; }
+
+/* --- save bar ----------------------------------------------------------- */
+
+.ed-save {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--rule);
+  z-index: 6;
+}
+
+.ed-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.ed-status { color: var(--muted); font-size: 0.9rem; }
+
+.ed-problems {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem 0;
+  border-left: 3px solid #b4452f;
+  font-size: 0.9rem;
+}
+.ed-problems p { margin: 0.25rem 0; }
+
+/* --- recent changes ----------------------------------------------------- */
+
+.ed-panel {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 18, 0.45);
+  z-index: 10;
+  overflow-y: auto;
+}
+.ed-panel-inner {
+  max-width: 34rem;
+  margin: 8vh auto;
+  padding: 1.5rem;
+  background: var(--paper);
+  border-radius: var(--radius);
+}
+.ed-panel-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ed-panel-head h2 { font-size: 1.1rem; margin: 0; }
+.ed-panel-inner p { margin: 0 0 0.9rem; }
+
+/* --- narrow ------------------------------------------------------------- */
+
+@media (max-width: 54rem) {
+  .ed-workspace { grid-template-columns: 1fr; }
+  .ed-side { position: static; max-height: 18rem; }
+  .ed-row { grid-template-columns: 1fr; }
+}

@@ -86,46 +86,45 @@ block with no evidence cited, and on anything not reviewed for 18 months.
 
 ## Editing in a browser
 
-There is a form-based editor at [`/admin/`](https://autotexts.respiratorytrials.org/admin/), running
-[Sveltia CMS](https://sveltiacms.app/en/). It edits the YAML files in this repository directly —
-there is no separate content database.
+There is an editor at [`/edit/`](https://autotexts.respiratorytrials.org/edit/), written for this
+site: a block list on one side, a form on the other, and the paste block shown as it will look in
+the record. It edits the YAML files in this repository directly — there is no content database.
 
-Editors **sign in with a Google account**. A small Cloudflare Worker in [`gateway/`](gateway/)
-checks the address against a list, then does the GitHub side on their behalf with a GitHub App that
-only it holds — nobody needs a GitHub account or a token.
+Colleagues **sign in with a Google account**. A Cloudflare Worker in [`gateway/`](gateway/) checks
+the address against a list, then does the GitHub side on their behalf with a GitHub App that only it
+holds. Nobody needs a GitHub account, a token, or to know that any of this is in git.
 
-Every save **opens a pull request** rather than committing to `main`, so `validate.py` runs on it and
-someone approves the diff before it reaches the site. Format errors show as a failed check; clinical
-errors need the human. The gateway enforces this: it moves each save onto its own `edit/…` branch,
-refuses any other kind of write, and only lets the editor touch files under `data/autotexts/`. The
-editor's name and address go in the commit and the pull request.
+A save **goes live**: the gateway commits to `main` and the site rebuilds itself, so the change is
+in the record a minute later. This is on purpose. The first version of this put every save in a pull
+request for review, which sounds right and in practice means a colleague fixes a wrong phone number,
+sees "waiting for review", and the fix sits there. These are templates a clinician reads and edits
+before anything reaches a patient, and the person correcting one is usually the person who found the
+error in clinic. The safety net is that mistakes are cheap to undo: every block has its history in
+the editor, and **Put this version back** restores any earlier one.
 
-**Adding an editor** is adding their Google address to the Worker's `ALLOWED_EMAILS` secret.
-Removing them takes effect on their next request. Setup, from nothing, is in
-[`gateway/README.md`](gateway/README.md).
+What stops a bad save is checking rather than reviewing. The gateway applies the same rules as
+`validate.py` before it writes anything, so a curly quote, an unbalanced field bracket or a trial
+acronym that is not on respiratorytrials.org comes back as a message in the form. `validate.py`
+itself still runs in CI as the backstop, and with `main` protected a block that somehow got past the
+gateway never reaches the site.
 
-Sveltia's button still says **Sign In with GitHub** — its label is fixed — but it opens Google.
+Saving rewrites only the fields that were edited, so a one-word correction is a one-line commit:
+`tools/check_editor_yaml.py` checks that against every block in the repository.
 
-After saving, the change is in a pull request, not yet on the site. Until that is merged, reopening
-the editor shows the old text, and a second edit to the same block starts from the old text too —
-merge first, then edit again.
+**Adding an editor** is adding their Google address to the Worker's `ALLOWED_EMAILS` secret;
+removing them takes effect on their next request. Setup from nothing is in
+[`gateway/README.md`](gateway/README.md). Without `editor.gateway` set in `data/site.yaml`, `/edit/`
+still loads but says that editing is not switched on.
 
-The editor's form is generated at build time from `data/site.yaml` by `admin_config()` in
-`build.py`, so the topic list and the "what it is for" options cannot drift from the ones the site is
-built with. Adding a topic to `site.yaml` adds it to the editor. `admin/index.html` is the only
-hand-written part, and the Sveltia version in it is pinned deliberately — it is pre-1.0 and minor
-releases have made breaking changes.
+The form is built at build time from `data/site.yaml` by `editor_data()` in `build.py` — the same
+topics and kinds the site is built with, so the two cannot drift, and the gateway reads that file
+too rather than keeping its own copy.
 
-Two things to expect:
+Three things the editor deliberately will not do: delete a block, change a block's web address when
+it is retitled (the address is in colleagues' bookmarks and in other blocks' `see_also`), or touch
+anything outside `data/autotexts/`. All three are done in the repository, where they are harder to
+do by accident.
 
-- The first time a block is saved through the editor, its YAML is reformatted by the CMS's own
-  serialiser, so the diff will be larger than the change. Harmless — the text itself is unchanged,
-  and `tools/check_paste.py` proves it.
-- Editing files directly on GitHub still works, and the **Work with Local Repository** button in the
-  editor edits your local checkout with no sign-in at all.
-- Without `editor.gateway` in `data/site.yaml`, the editor falls back to asking for a GitHub token,
-  and then **commits straight to `main`**: Sveltia has no pull-request workflow of its own, and
-  silently ignores `publish_mode: editorial_workflow`.
 
 ## The local layer
 

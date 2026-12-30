@@ -7,6 +7,7 @@ Usage:
 
 import argparse
 import datetime as dt
+import hashlib
 import html
 import json
 import pathlib
@@ -14,7 +15,6 @@ import re
 import shutil
 import sys
 
-import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 import sitelib as lib
@@ -22,7 +22,7 @@ import sitelib as lib
 ROOT = pathlib.Path(__file__).resolve().parent
 TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
-ADMIN = ROOT / "admin"
+EDITOR = ROOT / "edit"
 
 INLINE_LINK = re.compile(r"\[\[([^\]|]+?)(?:\|([^\]]+))?\]\]")
 INLINE_BOLD = re.compile(r"\*\*(.+?)\*\*")
@@ -86,168 +86,41 @@ def write(path, content):
     path.write_text(content, encoding="utf-8")
 
 
-def admin_config(site):
-    """Build the browser editor's configuration from the site taxonomy.
+def editor_data(site, trials):
+    """What the browser editor at /edit/ needs to know.
 
-    Generated rather than committed, so the topics and the "what it is for"
-    options in the edit form cannot drift from the ones the site is built with.
-    Adding a topic to data/site.yaml adds it to the editor.
+    Generated from the same data the site is built from, so the topics and
+    the "what it is for" options in the form, and the trial acronyms it will
+    accept, cannot drift from the ones the site itself uses.
 
-    One collection per topic rather than one nested collection, because it puts
-    the topics down the editor's sidebar in the same order as the navigation, and
-    because it lets each collection pin its own `topic` value as a hidden field —
-    a block filed under Asthma cannot be saved claiming to be about COPD.
+    The records are the YAML as written, not as the site renders it, because
+    what the editor loads is what it will write back. Each one carries the path
+    it lives at and the blob hash it was built from: the hash is what lets the
+    gateway refuse to overwrite a change the editor has not seen.
     """
-    kind_options = [{"label": kind["name"], "value": kind["slug"]} for kind in site["kinds"]]
+    records = []
+    for path in sorted(lib.AUTOTEXTS_DIR.rglob("*.yaml")):
+        raw = path.read_bytes()
+        record = lib.read_yaml(path) or {}
+        record["path"] = str(path.relative_to(ROOT))
+        record["sha"] = blob_sha(raw)
+        # Underscored keys are the editor's own: the gateway drops them again
+        # rather than writing them into the file.
+        record["_slug"] = record.get("slug") or path.stem
+        records.append(record)
 
-    def fields(topic_slug):
-        return [
-            {"name": "title", "label": "Title", "widget": "string"},
-            # Fixed by the collection: the folder decides the topic.
-            {"name": "topic", "widget": "hidden", "default": topic_slug},
-            {
-                "name": "kind",
-                "label": "What it is for",
-                "widget": "select",
-                "options": kind_options,
-            },
-            {
-                "name": "summary",
-                "label": "One-line summary",
-                "widget": "text",
-                "hint": "Shown on cards and in search results. One sentence.",
-            },
-            {
-                "name": "updated",
-                "label": "Checked against current guidance on",
-                "widget": "datetime",
-                "date_format": "YYYY-MM-DD",
-                "time_format": False,
-                "format": "YYYY-MM-DD",
-                "hint": "The build warns when a block has not been checked for 18 months.",
-            },
-            {
-                "name": "body",
-                "label": "Paste block",
-                "widget": "text",
-                "hint": (
-                    "Plain text only - this is what lands on the clipboard. "
-                    "Square brackets are fields: [] for a bare one, or [a short hint] "
-                    "where the line does not make it obvious. No bold, no bullets with "
-                    "asterisks, and no curly quotes: type them, do not paste from Word."
-                ),
-            },
-            {
-                "name": "notes",
-                "label": "How to use it",
-                "widget": "text",
-                "required": False,
-                "hint": (
-                    "Editorial. Why the block says what it says, and the mistake it "
-                    "exists to prevent. Supports **bold** and [[TRIAL]] links."
-                ),
-            },
-            {
-                "name": "evidence",
-                "label": "Evidence",
-                "widget": "list",
-                "required": False,
-                "label_singular": "source",
-                "summary": "{{fields.name}}",
-                "hint": "The guideline or paper behind the block. Never copied with the text.",
-                "fields": [
-                    {"name": "name", "label": "Name", "widget": "string"},
-                    {"name": "url", "label": "Link", "widget": "string", "required": False},
-                    {
-                        "name": "note",
-                        "label": "What it says that this block depends on",
-                        "widget": "text",
-                        "required": False,
-                    },
-                ],
-            },
-            {
-                "name": "trials",
-                "label": "Trials",
-                "widget": "list",
-                "required": False,
-                "field": {"name": "acronym", "label": "Acronym", "widget": "string"},
-                "hint": (
-                    "Acronyms as they appear on respiratorytrials.org. "
-                    "One that does not exist there fails the build."
-                ),
-            },
-            {
-                "name": "variants",
-                "label": "Variants",
-                "widget": "list",
-                "required": False,
-                "label_singular": "variant",
-                "summary": "{{fields.title}}",
-                "collapsed": True,
-                "fields": [
-                    {"name": "title", "label": "Title", "widget": "string"},
-                    {"name": "note", "label": "When to use it", "widget": "text", "required": False},
-                    {"name": "body", "label": "Paste block", "widget": "text"},
-                ],
-            },
-            {
-                "name": "see_also",
-                "label": "Use with",
-                "widget": "list",
-                "required": False,
-                "field": {"name": "slug", "label": "Block filename", "widget": "string"},
-                "hint": "Filenames without .yaml, e.g. asthma-review. A wrong one fails the build.",
-            },
-            {
-                "name": "credit",
-                "label": "Credit",
-                "widget": "string",
-                "required": False,
-                "hint": "Whose block this started as, where that is worth recording.",
-            },
-        ]
-
-    collections = [
-        {
-            "name": topic["slug"],
-            "label": topic["name"],
-            "label_singular": f"{topic['name']} block",
-            "description": topic["blurb"],
-            "folder": f"data/autotexts/{topic['slug']}",
-            "extension": "yaml",
-            "format": "yaml",
-            "create": True,
-            "slug": "{{title}}",
-            "summary": "{{title}}",
-            "sortable_fields": ["title", "updated", "kind"],
-            "fields": fields(topic["slug"]),
-        }
-        for topic in site["topics"]
-    ]
-
-    editor = site.get("editor") or {}
-    backend = {
-        "name": "github",
-        "repo": editor["repo"],
-        "branch": editor.get("branch", "main"),
-    }
-    # With a gateway, editors sign in with Google and the editor talks to the
-    # gateway instead of api.github.com. The gateway is also what turns each save
-    # into a pull request: Sveltia has no editorial workflow of its own, and
-    # without the gateway it commits straight to the branch. See gateway/.
-    if editor.get("gateway"):
-        gateway = editor["gateway"].rstrip("/")
-        # Sveltia derives {gateway}/api/v3 and {gateway}/api/graphql from api_root.
-        backend.update(base_url=gateway, auth_endpoint="auth", api_root=gateway)
     return {
-        "backend": backend,
-        "site_url": site["base_url"],
-        "display_url": site["base_url"],
-        "media_folder": "static/img",
-        "public_folder": "/static/img",
-        "collections": collections,
+        "gateway": (site.get("editor") or {}).get("gateway", ""),
+        "topics": [{"slug": t["slug"], "name": t["name"]} for t in site["topics"]],
+        "kinds": [{"slug": k["slug"], "name": k["name"]} for k in site["kinds"]],
+        "trials": sorted(trials),
+        "records": records,
     }
+
+
+def blob_sha(data):
+    """The hash git would give this file, which is the one GitHub compares."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def main():
@@ -476,17 +349,22 @@ def main():
             shutil.copy2(item, target)
 
     # --- browser editor --------------------------------------------------
-    # Its page is static; its config is generated from the taxonomy above so the
-    # form's topic and kind options cannot drift from the site's own.
-    if ADMIN.is_dir():
-        if not (site.get("editor") or {}).get("repo"):
-            raise BuildError("site.yaml: admin/ exists but `editor.repo` is not set")
-        shutil.copytree(ADMIN, out / "admin")
+    # The page is static and hand-written; everything it knows about this site
+    # is in the data file beside it, generated here.
+    if EDITOR.is_dir():
+        shutil.copytree(EDITOR, out / "edit")
         write(
-            out / "admin" / "config.yml",
-            "# Generated by build.py from data/site.yaml. Do not edit by hand.\n"
-            + yaml.safe_dump(admin_config(site), sort_keys=False, allow_unicode=True, width=100),
+            out / "edit" / "data.json",
+            json.dumps(editor_data(site, trials), ensure_ascii=False, default=str),
         )
+        # Stamp the editor's own files with a hash of their contents. Without
+        # it a colleague's browser can keep running last month's editor against
+        # this month's gateway for as long as its cache holds.
+        page = (out / "edit" / "index.html").read_text(encoding="utf-8")
+        for name in ("editor.css", "editor.js"):
+            stamp = blob_sha((out / "edit" / name).read_bytes())[:8]
+            page = page.replace(f'"{name}"', f'"{name}?v={stamp}"')
+        write(out / "edit" / "index.html", page)
 
     if site.get("domain"):
         write(out / "CNAME", site["domain"] + "\n")
